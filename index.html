@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ПДн-щит — уберите персональные данные перед отправкой в ИИ</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-inner">
+    <div>
+      <p class="brand">ПДн-щит</p>
+      <p class="tagline">Скройте персональные данные перед отправкой текста в ИИ-чат и верните их в ответ</p>
+    </div>
+    <a class="top-link" href="dashboard.html">Панель метрик</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="privacy">Поиск и замена идут прямо в вашем браузере. Исходный текст и найденные значения никуда не отправляются: в базу попадает только сводка — сколько и каких данных найдено.</p>
+
+  <div id="banner" class="banner" role="alert" hidden></div>
+
+  <!-- Шаг 1 -->
+  <section class="card" id="step1" aria-labelledby="h1">
+    <div class="step-head"><span class="num">1</span><h2 id="h1">Вставьте текст</h2></div>
+    <p class="hint">Резюме, обращение клиента, фрагмент договора. Ищем телефоны, email, паспорт РФ, СНИЛС и ИНН.</p>
+    <label class="sr-only" for="source">Исходный текст</label>
+    <textarea id="source" rows="9" placeholder="Например: Прошу перезвонить по номеру +7 (900) 000-12-34, паспорт 45 06 123456…"></textarea>
+    <div class="row">
+      <button id="btn-detect" class="primary">Найти данные</button>
+      <button id="btn-sample" class="ghost">Вставить учебный пример</button>
+      <span class="count" id="char-count">0 символов</span>
+    </div>
+    <p class="error" id="err1" role="alert" hidden></p>
+  </section>
+
+  <!-- Шаг 2 -->
+  <section class="card" id="step2" aria-labelledby="h2" hidden>
+    <div class="step-head"><span class="num">2</span><h2 id="h2">Проверьте, что нашлось</h2></div>
+    <p class="hint">Снимите галочку, если это не персональные данные. Если что-то пропущено — добавьте вручную.</p>
+    <div class="review">
+      <div>
+        <ul id="found-list" class="found-list"></ul>
+        <form id="manual-form" class="manual" autocomplete="off">
+          <p class="manual-title">Добавить вручную</p>
+          <div class="manual-row">
+            <label class="sr-only" for="manual-value">Фрагмент текста</label>
+            <input id="manual-value" placeholder="Фрагмент из текста">
+            <label class="sr-only" for="manual-type">Тип</label>
+            <select id="manual-type"></select>
+            <button type="submit" class="ghost">Добавить</button>
+          </div>
+          <p class="error" id="err-manual" role="alert" hidden></p>
+        </form>
+      </div>
+      <div>
+        <p class="preview-title">Текст с подсветкой</p>
+        <div id="preview" class="preview" tabindex="0" aria-label="Текст с подсвеченными данными"></div>
+      </div>
+    </div>
+    <div class="row">
+      <button id="btn-mask" class="primary">Замаскировать</button>
+      <span class="count" id="mask-summary"></span>
+    </div>
+    <p class="error" id="err2" role="alert" hidden></p>
+  </section>
+
+  <!-- Шаг 3 -->
+  <section class="card" id="step3" aria-labelledby="h3" hidden>
+    <div class="step-head"><span class="num">3</span><h2 id="h3">Отправьте в ИИ-чат</h2></div>
+    <p class="hint">Скопируйте текст с метками и вставьте его в ChatGPT, GigaChat или YandexGPT. Попросите ИИ сохранять метки вида <code>[ТЕЛЕФОН_1]</code> без изменений.</p>
+    <div class="session-badge" id="session-badge"></div>
+    <label class="sr-only" for="masked">Текст с метками</label>
+    <textarea id="masked" rows="8" readonly></textarea>
+    <div class="row">
+      <button id="btn-copy-masked" class="primary">Скопировать текст</button>
+      <button id="btn-copy-prompt" class="ghost">Скопировать с подсказкой для ИИ</button>
+    </div>
+  </section>
+
+  <!-- Шаг 4 -->
+  <section class="card" id="step4" aria-labelledby="h4" hidden>
+    <div class="step-head"><span class="num">4</span><h2 id="h4">Верните данные в ответ ИИ</h2></div>
+    <p class="hint">Вставьте ответ ИИ — метки заменятся исходными значениями. Это происходит только в вашем браузере.</p>
+    <label class="sr-only" for="answer">Ответ ИИ</label>
+    <textarea id="answer" rows="7" placeholder="Вставьте сюда ответ ИИ-чата"></textarea>
+    <div class="row">
+      <button id="btn-restore" class="primary">Вернуть данные</button>
+    </div>
+    <p class="error" id="err4" role="alert" hidden></p>
+    <div id="restore-result" hidden>
+      <p class="restore-stats" id="restore-stats"></p>
+      <label class="sr-only" for="restored">Ответ с восстановленными данными</label>
+      <textarea id="restored" rows="8" readonly></textarea>
+      <div class="row">
+        <button id="btn-copy-restored" class="primary">Скопировать ответ</button>
+        <button id="btn-new" class="ghost">Новый текст</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- История -->
+  <section class="card" aria-labelledby="h-hist">
+    <div class="step-head"><h2 id="h-hist">Мои сессии</h2></div>
+    <p class="hint">Видны только ваши записи. Ключ для возврата данных хранится лишь на этом устройстве.</p>
+    <p class="error" id="err-hist" role="alert" hidden></p>
+    <div class="table-wrap"><table class="history">
+      <thead><tr><th>№</th><th>Когда</th><th>Найдено</th><th>Статус</th><th>Ключ</th><th></th></tr></thead>
+      <tbody id="history"></tbody>
+    </table></div>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  <label class="switch"><input type="checkbox" id="is-test"> Учебная сессия (тестовые данные)</label>
+  <span id="mode" class="mode"></span>
+</footer>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<dialog id="confirm">
+  <form method="dialog">
+    <p id="confirm-text"></p>
+    <div class="row end">
+      <button value="cancel" class="ghost">Отмена</button>
+      <button value="ok" class="primary" id="confirm-ok">Продолжить</button>
+    </div>
+  </form>
+</dialog>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
