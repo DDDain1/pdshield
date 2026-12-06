@@ -9,20 +9,20 @@
 <body>
 <header class="top">
   <div class="wrap top-inner">
-    <div>
-      <p class="brand">ПДн-щит · панель метрик</p>
-      <p class="tagline">Считается по сводкам сессий и журналу событий. Исходных значений ПДн в базе нет.</p>
+    <p class="brand"><span class="logo" aria-hidden="true"></span>ПДн-щит · метрики</p>
+    <div class="top-actions">
+      <button class="link" id="btn-logout" hidden>Выйти</button>
+      <a class="top-link" href="index.html">← К сервису</a>
     </div>
-    <a class="top-link" href="index.html">← К сервису</a>
   </div>
 </header>
 
-<main class="wrap">
+<main class="wrap dash-main">
   <div id="banner" class="banner" role="alert" hidden></div>
 
-  <section class="card" id="login" hidden aria-labelledby="h-login">
-    <div class="step-head"><h2 id="h-login">Вход администратора</h2></div>
-    <p class="hint">Панель видят только администраторы из таблицы <code>admins</code>. Обычный пользователь видит в сервисе только свои сессии.</p>
+  <section class="card login-card" id="login" hidden aria-labelledby="h-login">
+    <h1 id="h-login" class="dash-title">Вход для администратора</h1>
+    <p class="hint">Панель показывает данные всех пользователей, поэтому открыта только администраторам.</p>
     <form id="login-form" class="login-form">
       <label>Email <input id="login-email" type="email" autocomplete="username" required></label>
       <label>Пароль <input id="login-pass" type="password" autocomplete="current-password" required></label>
@@ -32,59 +32,83 @@
   </section>
 
   <div id="dash" hidden>
-    <div class="filters" role="group" aria-label="Фильтры">
-      <div class="seg" role="radiogroup" aria-label="Какие записи">
-        <label><input type="radio" name="kind" value="real" checked> Настоящие</label>
-        <label><input type="radio" name="kind" value="test"> Учебные</label>
-        <label><input type="radio" name="kind" value="all"> Все</label>
+    <div class="dash-head">
+      <h1 class="dash-title">Как пользуются сервисом</h1>
+      <div class="filters" role="group" aria-label="Фильтры">
+        <div class="seg" role="radiogroup" aria-label="Какие записи">
+          <label><input type="radio" name="kind" value="real"> Настоящие</label>
+          <label><input type="radio" name="kind" value="test"> Учебные</label>
+          <label><input type="radio" name="kind" value="all" checked> Все</label>
+        </div>
+        <div class="seg" role="radiogroup" aria-label="Период">
+          <label><input type="radio" name="period" value="all" checked> Всё время</label>
+          <label><input type="radio" name="period" value="7"> 7 дней</label>
+          <label><input type="radio" name="period" value="1"> Сегодня</label>
+        </div>
+        <button class="ghost small" id="btn-reload" title="Загрузить свежие данные">Обновить</button>
       </div>
-      <div class="seg" role="radiogroup" aria-label="Период">
-        <label><input type="radio" name="period" value="all" checked> Всё время</label>
-        <label><input type="radio" name="period" value="7"> 7 дней</label>
-        <label><input type="radio" name="period" value="1"> Сегодня</label>
-      </div>
-      <button class="ghost" id="btn-reload">Обновить</button>
-      <button class="link" id="btn-logout" hidden>Выйти</button>
     </div>
 
-    <section class="tiles" id="tiles" aria-label="Ключевые метрики"></section>
+    <section class="headline card" id="headline" aria-label="Главная метрика"></section>
+
+    <section class="tiles" id="tiles" aria-label="Метрики"></section>
 
     <div class="charts">
       <section class="card">
-        <h2 class="chart-title">Что находим: значений по типам</h2>
-        <p class="hint">Сумма <code>sessions.found_by_type</code> по выбранным сессиям — сколько уникальных значений каждого типа замаскировано.</p>
+        <h2 class="chart-title">Что скрывают</h2>
         <div id="chart-types" class="bars"></div>
       </section>
       <section class="card">
-        <h2 class="chart-title">Где отваливаются: путь пользователя</h2>
-        <p class="hint">Из журнала <code>events</code>: проверки текста — и сколько разных сессий дошли до каждого шага.</p>
+        <h2 class="chart-title">До какого шага доходят</h2>
         <div id="chart-funnel" class="bars"></div>
       </section>
     </div>
 
-    <section class="card">
-      <h2 class="chart-title">Сверка с исходными записями</h2>
-      <p class="hint">Одни и те же показатели считаются двумя способами — по таблице сессий и по журналу событий. Расхождение означает потерянное событие или ошибку записи.</p>
-      <div class="table-wrap"><table>
-        <thead><tr><th>Показатель</th><th>По sessions</th><th>По events</th><th>Итог</th></tr></thead>
-        <tbody id="recon"></tbody>
-      </table></div>
+    <section class="card recon-card">
+      <p id="recon-summary" class="recon-summary"></p>
+      <details>
+        <summary>Подробнее о сверке</summary>
+        <p class="hint">Одни и те же числа считаются двумя способами — по таблице сессий и по журналу событий. Расхождение означает потерянное событие.</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Показатель</th><th>Сессии</th><th>События</th><th></th></tr></thead>
+          <tbody id="recon"></tbody>
+        </table></div>
+      </details>
     </section>
 
     <section class="card">
-      <div class="row space"><h2 class="chart-title">Исходные записи: сессии</h2><button class="ghost" id="csv-sessions">Скачать CSV</button></div>
-      <div class="table-wrap"><table>
-        <thead><tr><th>№</th><th>Создана</th><th>Учебная</th><th>Статус</th><th>Символов</th><th>Найдено</th><th>По типам</th><th>Снято</th><th>Добавлено</th><th>Возвращено</th><th>Неизв. меток</th></tr></thead>
-        <tbody id="raw-sessions"></tbody>
-      </table></div>
+      <details>
+        <summary>Как считаются метрики</summary>
+        <div class="table-wrap"><table class="defs">
+          <thead><tr><th>Метрика</th><th>Что показывает</th><th>Как считается</th></tr></thead>
+          <tbody>
+            <tr><td>Доходят до ответа</td><td>Нужен ли людям возврат данных, а не только скрытие (гипотеза из ДЗ №1)</td><td>сессии со статусом <code>restored</code> ÷ все сессии</td></tr>
+            <tr><td>Сессий</td><td>Сколько текстов скрыто</td><td>число строк <code>sessions</code></td></tr>
+            <tr><td>Данных в тексте</td><td>Сколько личных данных в обычном рабочем тексте</td><td>Σ <code>found_total</code> ÷ число сессий</td></tr>
+            <tr><td>Лишние находки</td><td>Точность поиска: что пользователь снял как «не ПДн»</td><td>Σ <code>removed_by_user</code> ÷ все автоматические находки</td></tr>
+            <tr><td>Добавлено вручную</td><td>Что сервис не нашёл сам (в том числе ФИО)</td><td>Σ <code>added_by_user</code> ÷ Σ <code>found_total</code></td></tr>
+            <tr><td>Ошибки</td><td>Где пользователи спотыкаются</td><td>события <code>input_error</code> и <code>restore_failed</code></td></tr>
+            <tr><td>Что скрывают</td><td>Какие типы данных встречаются чаще</td><td>Σ <code>found_by_type</code> по типам</td></tr>
+            <tr><td>До какого шага доходят</td><td>Где уходят пользователи</td><td><code>text_checked</code> → сессии с <code>masked</code>, <code>copied_masked</code>, <code>restored</code></td></tr>
+          </tbody>
+        </table></div>
+      </details>
     </section>
 
     <section class="card">
-      <div class="row space"><h2 class="chart-title">Исходные записи: события (последние 100)</h2><button class="ghost" id="csv-events">Скачать CSV</button></div>
-      <div class="table-wrap"><table>
-        <thead><tr><th>Когда</th><th>Событие</th><th>Сессия</th><th>Учебное</th><th>Параметры</th></tr></thead>
-        <tbody id="raw-events"></tbody>
-      </table></div>
+      <details id="raw">
+        <summary id="raw-summary">Исходные записи</summary>
+        <div class="row space"><h2 class="chart-title">Сессии</h2><button class="ghost small" id="csv-sessions">Скачать CSV</button></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>№</th><th>Создана</th><th>Учебная</th><th>Статус</th><th>Символов</th><th>Скрыто</th><th>По типам</th><th>Снято</th><th>Добавлено</th><th>Возвращено</th></tr></thead>
+          <tbody id="raw-sessions"></tbody>
+        </table></div>
+        <div class="row space"><h2 class="chart-title">События (последние 100)</h2><button class="ghost small" id="csv-events">Скачать CSV</button></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Когда</th><th>Событие</th><th>Сессия</th><th>Учебное</th><th>Параметры</th></tr></thead>
+          <tbody id="raw-events"></tbody>
+        </table></div>
+      </details>
     </section>
   </div>
 </main>

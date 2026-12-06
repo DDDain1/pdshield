@@ -6,6 +6,12 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const pct = v => (v == null ? '—' : Math.round(v * 100) + '%');
 const num = v => (v == null ? '—' : (Math.round(v * 10) / 10).toLocaleString('ru-RU'));
+const plural = (n, one, few, many) => {
+  const m10 = n % 10, m100 = n % 100;
+  if (m10 === 1 && m100 !== 11) return one;
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
+  return many;
+};
 const fmtDate = iso => new Date(iso).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
 let raw = { sessions: [], events: [] };
@@ -25,12 +31,11 @@ function filters() {
   };
 }
 
-function tile(title, value, sub, how) {
+function tile(title, value, sub) {
   return `<article class="tile">
     <p class="tile-title">${title}</p>
     <p class="tile-value">${value}</p>
     <p class="tile-sub">${sub}</p>
-    <details><summary>Как считается</summary><p>${how}</p></details>
   </article>`;
 }
 
@@ -50,19 +55,17 @@ function render() {
   const m = computeMetrics(view.sessions, view.events);
 
   const reasons = Object.entries(m.errorReasons).map(([r, c]) => `${REASONS[r] || r}: ${c}`).join(', ');
+  $('headline').innerHTML = m.sessions
+    ? `<p class="headline-value">${pct(m.fullCycleRate)}</p>
+       <div><p class="headline-title">доходят до ответа с данными</p>
+       <p class="tile-sub">${m.restored} из ${m.sessions} ${plural(m.sessions, 'сессии', 'сессий', 'сессий')}: скрыли данные, отправили в ИИ и вернули данные в ответ. Это главная проверка гипотезы — людям нужен полный цикл, а не только скрытие.</p></div>`
+    : '<p class="tile-sub">За выбранный период сессий нет. Попробуйте фильтр «Учебные» или «Все».</p>';
   $('tiles').innerHTML = [
-    tile('Сессий', m.sessions.toLocaleString('ru-RU'), 'текстов замаскировано',
-      'Число строк в таблице <code>sessions</code> за период. Строка создаётся при нажатии «Замаскировать».'),
-    tile('Полный цикл', pct(m.fullCycleRate), `${m.restored} из ${m.sessions} вернули данные в ответ ИИ`,
-      'Сессии со статусом <code>restored</code> ÷ все сессии. Проверяет гипотезу из ДЗ №1: людям нужен не только обезличиватель, но и возврат данных.'),
-    tile('ПДн на текст', num(m.avgFound), `всего значений: ${m.foundTotal}`,
-      'Сумма <code>sessions.found_total</code> ÷ число сессий. Одинаковое значение, встреченное несколько раз, считается один раз.'),
-    tile('Ложные срабатывания', pct(m.falsePositiveRate), `снято вручную ${m.removed} из ${m.autoFound} автоматических находок`,
-      'Сумма <code>removed_by_user</code> ÷ (found_total − added_by_user + removed_by_user). Оценка точности поиска глазами пользователя.'),
-    tile('Пропуски', pct(m.manualRate), `добавлено вручную ${m.added} из ${m.foundTotal}`,
-      'Сумма <code>added_by_user</code> ÷ сумма <code>found_total</code>. Доля данных, которые сервис не нашёл сам.'),
-    tile('Ошибки ввода', m.errors.toLocaleString('ru-RU'), reasons || 'ошибок не было',
-      'Число событий <code>input_error</code> и <code>restore_failed</code> в журнале <code>events</code>, с разбивкой по причине.'),
+    tile('Сессий', m.sessions.toLocaleString('ru-RU'), 'текстов обработано'),
+    tile('Данных в тексте', num(m.avgFound), `в среднем; всего ${m.foundTotal}`),
+    tile('Лишние находки', pct(m.falsePositiveRate), `снято ${m.removed} из ${m.autoFound}`),
+    tile('Добавлено вручную', pct(m.manualRate), `${m.added} из ${m.foundTotal}`),
+    tile('Ошибки', m.errors.toLocaleString('ru-RU'), reasons || 'не было'),
   ].join('');
 
   bars($('chart-types'), TYPE_ORDER.map(t => ({
@@ -74,16 +77,22 @@ function render() {
     tip: `${s.label}: ${s.value} ${s.source}` + (i > 0 && m.funnel[i - 1].value ? ` · ${Math.round(s.value / m.funnel[i - 1].value * 100)}% от предыдущего шага` : ''),
   })));
 
-  $('recon').innerHTML = reconcile(view.sessions, view.events).map(r => `
-    <tr><td>${r.label}</td><td>${r.a}</td><td>${r.b} <span class="count">(${r.bNote})</span></td>
-    <td>${r.ok ? '<span class="status restored">✓ совпадает</span>' : '<span class="status bad">✗ расхождение</span>'}</td></tr>`).join('');
+  const rec = reconcile(view.sessions, view.events);
+  const bad = rec.filter(r => !r.ok).length;
+  $('recon-summary').innerHTML = bad
+    ? `<span class="status bad">✗</span> Сверка с исходными записями: расхождений — ${bad} из ${rec.length}`
+    : `<span class="status restored">✓</span> Сверка с исходными записями: все ${rec.length} проверки совпадают`;
+  $('recon').innerHTML = rec.map(r => `
+    <tr><td>${r.label}</td><td>${r.a}</td><td>${r.b}</td>
+    <td>${r.ok ? '✓' : '✗'}</td></tr>`).join('');
 
   const typesText = s => Object.entries(s.found_by_type || {}).map(([t, c]) => `${TYPES[t]?.title ?? t}: ${c}`).join(', ');
   $('raw-sessions').innerHTML = view.sessions.length ? [...view.sessions].sort((a, b) => b.no - a.no).map(s => `
     <tr><td>${s.no}</td><td>${fmtDate(s.created_at)}</td><td>${s.is_test ? 'да' : 'нет'}</td><td>${s.status}</td>
     <td>${s.text_length}</td><td>${s.found_total}</td><td>${esc(typesText(s))}</td><td>${s.removed_by_user}</td>
-    <td>${s.added_by_user}</td><td>${s.restored_count}</td><td>${s.unknown_labels}</td></tr>`).join('')
-    : '<tr><td colspan="11" class="count">Нет записей</td></tr>';
+    <td>${s.added_by_user}</td><td>${s.restored_count}</td></tr>`).join('')
+    : '<tr><td colspan="10" class="count">Нет записей</td></tr>';
+  $('raw-summary').textContent = `Исходные записи: ${view.sessions.length} ${plural(view.sessions.length, 'сессия', 'сессии', 'сессий')}, ${view.events.length} ${plural(view.events.length, 'событие', 'события', 'событий')}`;
 
   const sessionNo = new Map(raw.sessions.map(s => [s.id, s.no]));
   $('raw-events').innerHTML = view.events.length ? [...view.events]

@@ -97,6 +97,16 @@ function setStepVisibility(step) {
   $('step2').hidden = step < 2;
   $('step3').hidden = step < 3;
   $('step4').hidden = step < 3;
+  markProgress(step);
+}
+
+// Шаги до n отмечены галочкой, шаг n подсвечен как текущий
+function markProgress(n) {
+  for (let i = 1; i <= 4; i++) {
+    const el = $('step' + i);
+    el.classList.toggle('done', i < n);
+    el.classList.toggle('current', i === n);
+  }
 }
 
 function runDetect() {
@@ -332,7 +342,7 @@ const AI_HINT = 'В тексте ниже персональные данные 
 async function copyMasked(withHint) {
   const ok = await copy((withHint ? AI_HINT : '') + state.masked);
   toast(ok ? 'Скопировано. Вставьте текст в ИИ-чат.' : 'Не удалось скопировать — выделите текст и нажмите Ctrl+C.');
-  if (ok) track('copied_masked', { with_hint: withHint });
+  if (ok) { track('copied_masked', { with_hint: withHint }); markProgress(4); }
 }
 
 // ---------- Шаг 4: возврат ----------
@@ -364,6 +374,7 @@ async function runRestore() {
   if (r.unknown.length) parts.push(`<span class="bad">Неизвестные метки оставлены как есть: ${esc(r.unknown.slice(0, 5).join(', '))}.</span>`);
   $('restore-stats').innerHTML = parts.join(' ');
   $('restore-result').hidden = false;
+  markProgress(5);
 
   const attempts = (state.session.restore_attempts || 0) + 1;
   const patch = { status: 'restored', restored_count: r.replacedCount, unknown_labels: r.unknown.length, restore_attempts: attempts };
@@ -458,6 +469,9 @@ function openSession(s, key) {
   $('step2').hidden = true;
   $('step3').hidden = false;
   $('step4').hidden = false;
+  markProgress(4);
+  $('step1').classList.remove('done');
+  $('step2').classList.remove('done');
   track('session_reopened');
   $('step3').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
@@ -496,6 +510,7 @@ async function init() {
   } catch (err) {
     banner(`Не удалось подключиться к базе: ${esc(err.message)}. Поиск и маскирование работают, но сессии не сохранятся.`);
   }
+  markProgress(1);
   updateMode();
   refreshHistory();
   track('page_opened');

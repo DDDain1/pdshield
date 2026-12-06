@@ -14,13 +14,39 @@
   </div>
 </header>
 
-<main class="wrap">
-  <section class="hero" aria-labelledby="hero-title">
-    <h1 id="hero-title">Отправляйте рабочие тексты в ИИ-чат без персональных данных</h1>
-    <p class="lead">Сервис заменяет телефоны, email, паспорт, СНИЛС, ИНН и ФИО метками вроде <span class="chip">[ТЕЛЕФОН_1]</span>. Вы работаете с ChatGPT, GigaChat или YandexGPT как обычно, а когда ИИ ответит, настоящие данные возвращаются в ответ.</p>
-    <p class="safe"><span class="lock" aria-hidden="true"></span>Текст обрабатывается только в вашем браузере. Мы сохраняем лишь статистику: сколько и каких данных найдено.</p>
-  </section>
+<section class="hero-band" aria-labelledby="hero-title">
+  <div class="wrap hero">
+    <div class="hero-text">
+      <p class="eyebrow">Для HR, юристов, бухгалтеров и поддержки клиентов</p>
+      <h1 id="hero-title">Отправляйте рабочие тексты в ИИ-чат без персональных данных</h1>
+      <p class="lead">Резюме, договор или обращение клиента часто нужно быстро разобрать с помощью ChatGPT, GigaChat или YandexGPT. ПДн-щит перед отправкой заменяет личные данные метками, а когда ИИ ответит, возвращает настоящие значения на место — ответ сразу готов к работе.</p>
+      <p class="why">Передача персональных данных клиентов и сотрудников стороннему сервису, тем более зарубежному, по 152-ФЗ требует оснований и согласий. Проще не передавать их вовсе.</p>
+      <ul class="kinds" aria-label="Что скрывается">
+        <li>Телефон</li><li>Email</li><li>Паспорт</li><li>СНИЛС</li><li>ИНН</li><li class="manual-kind">ФИО — вручную</li><li class="manual-kind">Другое — вручную</li>
+      </ul>
+      <p class="safe"><span class="lock" aria-hidden="true"></span>Текст обрабатывается только в вашем браузере. Мы сохраняем лишь статистику: сколько и каких данных найдено.</p>
+      <a class="cta" href="#step1">Начать</a>
+    </div>
+    <div class="demo" aria-label="Пример работы">
+      <div class="demo-pane">
+        <p class="demo-label">Ваш текст</p>
+        <p>Прошу перезвонить: <mark class="NAME">Анна Котова</mark>, тел. <mark class="PHONE">+7 900 000-12-34</mark>, паспорт <mark class="PASSPORT">45 06 123456</mark>.</p>
+      </div>
+      <div class="demo-arrow" aria-hidden="true">↓ уходит в ИИ-чат</div>
+      <div class="demo-pane masked-pane">
+        <p class="demo-label">Что видит ИИ</p>
+        <p>Прошу перезвонить: <span class="tok">[ФИО_1]</span>, тел. <span class="tok">[ТЕЛЕФОН_1]</span>, паспорт <span class="tok">[ПАСПОРТ_1]</span>.</p>
+      </div>
+      <div class="demo-arrow" aria-hidden="true">↓ ответ ИИ возвращается к вам</div>
+      <div class="demo-pane">
+        <p class="demo-label">Ответ с вашими данными</p>
+        <p>Анна Котова, мы перезвоним на +7 900 000-12-34 и исправим паспорт 45 06 123456.</p>
+      </div>
+    </div>
+  </div>
+</section>
 
+<main class="wrap">
   <div id="banner" class="banner" role="alert" hidden></div>
 
   <!-- Шаг 1 -->

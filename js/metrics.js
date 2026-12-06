@@ -51,10 +51,10 @@ export function computeMetrics(sessions, events) {
     actions: count('text_checked') + count('input_error') + count('restored') + count('restore_failed'),
     byType,
     funnel: [
-      { key: 'text_checked', label: 'Проверили текст', value: count('text_checked'), source: 'событий text_checked' },
-      { key: 'masked', label: 'Замаскировали', value: distinct(events, 'masked').size, source: 'сессий с событием masked' },
+      { key: 'text_checked', label: 'Нашли данные', value: count('text_checked'), source: 'событий text_checked' },
+      { key: 'masked', label: 'Скрыли', value: distinct(events, 'masked').size, source: 'сессий с событием masked' },
       { key: 'copied_masked', label: 'Скопировали в ИИ', value: distinct(events, 'copied_masked').size, source: 'сессий с событием copied_masked' },
-      { key: 'restored', label: 'Вернули данные в ответ', value: distinct(events, 'restored').size, source: 'сессий с событием restored' },
+      { key: 'restored', label: 'Вернули данные', value: distinct(events, 'restored').size, source: 'сессий с событием restored' },
     ],
   };
 }
