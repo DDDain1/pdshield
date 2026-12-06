@@ -1,6 +1,6 @@
 // Расчёт метрик. Чистые функции: одинаково работают в браузере и в тестах.
 
-export const TYPE_ORDER = ['PHONE', 'EMAIL', 'PASSPORT', 'SNILS', 'INN'];
+export const TYPE_ORDER = ['PHONE', 'EMAIL', 'PASSPORT', 'SNILS', 'INN', 'NAME', 'OTHER'];
 
 export function filterRows(rows, { kind = 'all', period = 'all', now = Date.now() } = {}) {
   const since = period === 'all' ? -Infinity

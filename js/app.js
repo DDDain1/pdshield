@@ -1,4 +1,4 @@
-import { TYPES, TYPE_KEYS, detect, mask, restore, summarize } from './pii.js';
+import { TYPES, MANUAL_TYPE_KEYS, detect, mask, restore, summarize } from './pii.js';
 import { store } from './data.js';
 
 const $ = id => document.getElementById(id);
@@ -88,7 +88,7 @@ const dropKey = id => localStorage.removeItem(KEY_PREFIX + id);
 
 const SAMPLE = `Обращение клиента № 4471 (учебный пример, данные вымышленные)
 
-Здравствуйте! Меня зовут Анна. Оформляла рассрочку, но в договоре ошибка в паспортных данных: указано 45 06 123457, а правильно — паспорт серия 45 06 № 123456.
+Здравствуйте! Меня зовут Анна Котова. Оформляла рассрочку, но в договоре ошибка в паспортных данных: указано 45 06 123457, а правильно — паспорт серия 45 06 № 123456.
 Прошу исправить и пересчитать платежи. Мой СНИЛС 112-233-445 95, ИНН 500100732259.
 Для связи: тел. +7 (900) 000-12-34 или 8 900 000 12 34, почта anna.k@example.com.
 Продавец — ООО «Ромашка», ИНН организации 7707083893.`;
@@ -151,7 +151,7 @@ function renderReview() {
     groups.get(e.key).count++;
   }
   if (groups.size === 0) {
-    list.innerHTML = '<li class="empty-found">Телефоны, email, паспорт, СНИЛС и ИНН не найдены. Если данные есть, добавьте их вручную ниже.</li>';
+    list.innerHTML = '<li class="empty-found">Телефоны, email, паспорт, СНИЛС и ИНН не найдены. ФИО и другие данные добавьте вручную ниже.</li>';
   }
   let i = 0;
   for (const g of groups.values()) {
@@ -320,7 +320,7 @@ function renderSessionBadge() {
 
 // ---------- Шаг 3: копирование ----------
 
-const AI_HINT = 'В тексте ниже персональные данные заменены метками вида [ТЕЛЕФОН_1], [EMAIL_1], [ПАСПОРТ_1], [СНИЛС_1], [ИНН_1]. Сохраняй эти метки в ответе без изменений и не пытайся угадать значения.\n\n';
+const AI_HINT = 'В тексте ниже персональные данные заменены метками вида [ФИО_1], [ТЕЛЕФОН_1], [EMAIL_1], [ПАСПОРТ_1], [СНИЛС_1], [ИНН_1], [ДАННЫЕ_1]. Сохраняй эти метки в ответе без изменений и не пытайся угадать значения.\n\n';
 
 async function copyMasked(withHint) {
   const ok = await copy((withHint ? AI_HINT : '') + state.masked);
@@ -470,7 +470,7 @@ function updateCount() {
 }
 
 async function init() {
-  $('manual-type').innerHTML = TYPE_KEYS.map(k => `<option value="${k}">${TYPES[k].title}</option>`).join('');
+  $('manual-type').innerHTML = MANUAL_TYPE_KEYS.map(k => `<option value="${k}">${TYPES[k].title}</option>`).join('');
   $('is-test').checked = localStorage.getItem('pdshield:is-test') === '1';
   $('is-test').addEventListener('change', () => localStorage.setItem('pdshield:is-test', isTest() ? '1' : '0'));
 

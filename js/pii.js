@@ -7,7 +7,15 @@ export const TYPES = {
   PASSPORT: { label: 'ПАСПОРТ', title: 'Паспорт РФ' },
   SNILS:    { label: 'СНИЛС',   title: 'СНИЛС' },
   INN:      { label: 'ИНН',     title: 'ИНН' },
+  // Только ручное добавление: автоматически не ищутся
+  NAME:     { label: 'ФИО',     title: 'ФИО', manualOnly: true },
+  OTHER:    { label: 'ДАННЫЕ',  title: 'Другое', manualOnly: true },
 };
+
+// Порядок в списке ручного добавления: сначала то, что автоматически не находится
+export const MANUAL_TYPE_KEYS = ['NAME', 'OTHER', 'PHONE', 'EMAIL', 'PASSPORT', 'SNILS', 'INN'];
+
+const NUMERIC_TYPES = new Set(['PHONE', 'PASSPORT', 'SNILS', 'INN']);
 
 export const TYPE_KEYS = Object.keys(TYPES);
 
@@ -134,7 +142,7 @@ function candidates(text) {
 }
 
 export function normalizeValue(type, value) {
-  if (type === 'EMAIL') return value.trim().toLowerCase();
+  if (!NUMERIC_TYPES.has(type)) return value.trim().replace(/\s+/g, ' ').toLowerCase();
   const d = digitsOf(value);
   // +7 916… и 8 916… — один и тот же номер
   if (type === 'PHONE' && d.length === 11 && d[0] === '8') return '7' + d.slice(1);

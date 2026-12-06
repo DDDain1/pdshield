@@ -25,7 +25,7 @@
   <!-- Шаг 1 -->
   <section class="card" id="step1" aria-labelledby="h1">
     <div class="step-head"><span class="num">1</span><h2 id="h1">Вставьте текст</h2></div>
-    <p class="hint">Резюме, обращение клиента, фрагмент договора. Ищем телефоны, email, паспорт РФ, СНИЛС и ИНН.</p>
+    <p class="hint">Резюме, обращение клиента, фрагмент договора. Автоматически ищем телефоны, email, паспорт РФ, СНИЛС и ИНН. ФИО и другое можно добавить вручную на следующем шаге.</p>
     <label class="sr-only" for="source">Исходный текст</label>
     <textarea id="source" rows="9" placeholder="Например: Прошу перезвонить по номеру +7 (900) 000-12-34, паспорт 45 06 123456…"></textarea>
     <div class="row">
@@ -39,7 +39,7 @@
   <!-- Шаг 2 -->
   <section class="card" id="step2" aria-labelledby="h2" hidden>
     <div class="step-head"><span class="num">2</span><h2 id="h2">Проверьте, что нашлось</h2></div>
-    <p class="hint">Снимите галочку, если это не персональные данные. Если что-то пропущено — добавьте вручную.</p>
+    <p class="hint">Снимите галочку, если это не персональные данные. ФИО и всё, что пропущено, добавьте вручную — скроются все точные совпадения в тексте.</p>
     <div class="review">
       <div>
         <ul id="found-list" class="found-list"></ul>
@@ -47,7 +47,7 @@
           <p class="manual-title">Добавить вручную</p>
           <div class="manual-row">
             <label class="sr-only" for="manual-value">Фрагмент текста</label>
-            <input id="manual-value" placeholder="Фрагмент из текста">
+            <input id="manual-value" placeholder="Например: Анна Котова">
             <label class="sr-only" for="manual-type">Тип</label>
             <select id="manual-type"></select>
             <button type="submit" class="ghost">Добавить</button>

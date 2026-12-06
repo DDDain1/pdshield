@@ -27,7 +27,7 @@ test('метрики считаются по исходным записям', (
   assert.equal(m.manualRate, 1 / 6);
   assert.equal(m.errors, 2);
   assert.deepEqual(m.errorReasons, { empty: 1, restore_failed: 1 });
-  assert.deepEqual(m.byType, { PHONE: 2, EMAIL: 2, PASSPORT: 0, SNILS: 0, INN: 2 });
+  assert.deepEqual(m.byType, { PHONE: 2, EMAIL: 2, PASSPORT: 0, SNILS: 0, INN: 2, NAME: 0, OTHER: 0 });
   assert.deepEqual(m.funnel.map(f => f.value), [2, 2, 1, 1]); // повторное копирование не удваивает
 });
 

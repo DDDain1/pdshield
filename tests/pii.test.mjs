@@ -109,3 +109,22 @@ test('полный цикл на примере обращения', () => {
   for (const e of ents) assert.ok(!masked.includes(e.value), 'значение осталось: ' + e.value);
   assert.equal(restore(masked, mapping).text, doc);
 });
+
+test('ФИО и другое — только вручную, одна метка на все совпадения', () => {
+  const text = 'Анна Котова просит перезвонить. Подпись: Анна Котова, тел. 89161234567';
+  assert.deepEqual(detect(text).map(e => e.type), ['PHONE']); // ФИО автоматически не ищется
+  const ents = detect(text, [{ type: 'NAME', value: 'Анна Котова' }]);
+  const { masked, mapping } = mask(text, ents);
+  assert.equal(masked, '[ФИО_1] просит перезвонить. Подпись: [ФИО_1], тел. [ТЕЛЕФОН_1]');
+  const r = restore('Уважаемая [ФИО_1]! Перезвоним на [ТЕЛЕФОН_1]. Договор [ДАННЫЕ_1].', mapping);
+  assert.equal(r.text, 'Уважаемая Анна Котова! Перезвоним на 89161234567. Договор [ДАННЫЕ_1].');
+  assert.deepEqual(r.unknown, ['[ДАННЫЕ_1]']);
+  const s = summarize(ents, new Set(), 1);
+  assert.deepEqual(s.found_by_type, { NAME: 1, PHONE: 1 });
+});
+
+test('«Другое»: произвольный фрагмент', () => {
+  const text = 'Договор № АБ-15/2026 от 01.02.2026';
+  const ents = detect(text, [{ type: 'OTHER', value: 'АБ-15/2026' }]);
+  assert.equal(mask(text, ents).masked, 'Договор № [ДАННЫЕ_1] от 01.02.2026');
+});
