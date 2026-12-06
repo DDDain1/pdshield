@@ -142,6 +142,13 @@ function uniqueKeys() {
 
 // ---------- Шаг 2: проверка найденного ----------
 
+function meta(g) {
+  const parts = [];
+  if (g.count > 1) parts.push(`${g.count} ${plural(g.count, 'раз', 'раза', 'раз')} в тексте`);
+  if (g.manual) parts.push('добавлено вручную');
+  return parts.length ? `<span class="meta">${parts.join(' · ')}</span>` : '';
+}
+
 function renderReview() {
   const list = $('found-list');
   list.innerHTML = '';
@@ -162,7 +169,7 @@ function renderReview() {
     li.innerHTML = `<input type="checkbox" id="${id}" ${off ? '' : 'checked'}>
       <label for="${id}"><span class="tag ${g.type}">${TYPES[g.type].title}</span>
       <span class="val">${esc(g.value)}</span>
-      <span class="meta">${g.count > 1 ? `встречается ${g.count} ${plural(g.count, 'раз', 'раза', 'раз')} · ` : ''}${g.manual ? 'добавлено вручную' : 'найдено автоматически'}</span>
+      ${meta(g)}
       ${g.note ? `<span class="note">${esc(g.note)}</span>` : ''}</label>`;
     li.querySelector('input').addEventListener('change', ev => {
       if (ev.target.checked) state.excluded.delete(g.key); else state.excluded.add(g.key);
@@ -173,7 +180,7 @@ function renderReview() {
   renderPreview();
   const active = uniqueKeys().filter(k => !state.excluded.has(k)).length;
   $('mask-summary').textContent = active
-    ? `Будет заменено: ${active} ${plural(active, 'значение', 'значения', 'значений')}`
+    ? `Будет скрыто: ${active}`
     : 'Нечего заменять';
 }
 
@@ -268,7 +275,7 @@ async function runMask() {
     } catch (err) {
       state.session = { ...row, no: null, status: 'masked', local_only: true };
       state.saveFailed = true;
-      banner(`Не удалось сохранить сессию в базе: ${esc(err.message)}. Маскирование выполнено — текстом можно пользоваться, ключ для возврата сохранён на устройстве. <button class="ghost" id="btn-retry">Повторить сохранение</button>`);
+      banner(`Не удалось сохранить сессию в базе: ${esc(err.message)}. Данные всё равно скрыты — текстом можно пользоваться. <button class="ghost" id="btn-retry">Повторить сохранение</button>`);
       $('btn-retry').addEventListener('click', retrySave);
     }
     $('masked').value = masked;
@@ -278,7 +285,7 @@ async function runMask() {
     renderSessionBadge();
     setStepVisibility(3);
     await track('masked', { ...summary, length: state.detectedFor.length });
-    if (!state.saveFailed) toast(`Сессия №${state.session.no} сохранена: заменено ${summary.found_total}`);
+    if (!state.saveFailed) toast(`Готово: скрыто ${summary.found_total}. Сессия №${state.session.no} сохранена`);
     refreshHistory();
     $('step3').scrollIntoView({ behavior: 'smooth', block: 'start' });
   } finally {
@@ -311,10 +318,10 @@ function renderSessionBadge() {
   const n = Object.keys(state.mapping || {}).length;
   if (state.saveFailed) {
     b.className = 'session-badge warn';
-    b.textContent = `Сессия не сохранена в базе · заменено ${n} ${plural(n, 'значение', 'значения', 'значений')}`;
+    b.textContent = `Не сохранено в базе · скрыто ${n}`;
   } else {
     b.className = 'session-badge';
-    b.textContent = `Сессия №${state.session.no} · заменено ${n} ${plural(n, 'значение', 'значения', 'значений')}${state.session.is_test ? ' · учебная' : ''}`;
+    b.textContent = `Сессия №${state.session.no} · скрыто ${n}${state.session.is_test ? ' · учебная' : ''}`;
   }
 }
 
@@ -353,9 +360,8 @@ async function runRestore() {
     return;
   }
   $('restored').value = r.text;
-  const parts = [`Возвращено значений: <b>${r.replacedCount}</b>.`];
+  const parts = [`<b>Готово:</b> возвращено ${r.replacedCount}.`];
   if (r.unknown.length) parts.push(`<span class="bad">Неизвестные метки оставлены как есть: ${esc(r.unknown.slice(0, 5).join(', '))}.</span>`);
-  if (r.missing.length) parts.push(`ИИ не использовал: ${esc(r.missing.join(', '))} — это нормально, если они не нужны в ответе.`);
   $('restore-stats').innerHTML = parts.join(' ');
   $('restore-result').hidden = false;
 
@@ -391,7 +397,6 @@ async function startNew() {
   $('restored').value = '';
   $('restore-result').hidden = true;
   banner('');
-  updateCount();
   setStepVisibility(1);
   window.scrollTo({ top: 0, behavior: 'smooth' });
   $('source').focus();
@@ -406,7 +411,7 @@ async function refreshHistory() {
   catch (err) { showError('err-hist', 'Не удалось загрузить сессии: ' + err.message); return; }
   const tbody = $('history');
   if (!rows.length) {
-    tbody.innerHTML = '<tr><td colspan="6" class="count">Пока нет сессий</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="5" class="count">Пока нет сессий</td></tr>';
     return;
   }
   tbody.innerHTML = '';
@@ -418,7 +423,6 @@ async function refreshHistory() {
       <td>${fmtDate(s.created_at)}</td>
       <td title="${esc(types)}">${s.found_total}</td>
       <td><span class="status ${s.status}">${s.status === 'restored' ? 'ответ восстановлен' : 'замаскировано'}</span></td>
-      <td>${key ? 'на устройстве' : '—'}</td>
       <td></td>`;
     const actions = tr.lastElementChild;
     if (key) {
@@ -437,6 +441,8 @@ async function refreshHistory() {
         }
       });
       actions.append(open, del);
+    } else {
+      actions.innerHTML = '<span class="count">ключа нет на этом устройстве</span>';
     }
     tbody.appendChild(tr);
   }
@@ -464,24 +470,18 @@ function updateMode() {
   $('mode').textContent = base + (pending ? ` · в очереди событий: ${pending}` : '');
 }
 
-function updateCount() {
-  const n = $('source').value.length;
-  $('char-count').textContent = `${n.toLocaleString('ru-RU')} ${plural(n, 'символ', 'символа', 'символов')}`;
-}
-
 async function init() {
   $('manual-type').innerHTML = MANUAL_TYPE_KEYS.map(k => `<option value="${k}">${TYPES[k].title}</option>`).join('');
   $('is-test').checked = localStorage.getItem('pdshield:is-test') === '1';
   $('is-test').addEventListener('change', () => localStorage.setItem('pdshield:is-test', isTest() ? '1' : '0'));
 
-  $('source').addEventListener('input', () => { updateCount(); $('source').removeAttribute('aria-invalid'); showError('err1', ''); });
+  $('source').addEventListener('input', () => { $('source').removeAttribute('aria-invalid'); showError('err1', ''); });
   $('btn-detect').addEventListener('click', runDetect);
   $('btn-sample').addEventListener('click', () => {
     $('source').value = SAMPLE;
     $('is-test').checked = true;
     localStorage.setItem('pdshield:is-test', '1');
-    updateCount();
-    toast('Вставлен учебный пример. Сессия будет отмечена как учебная.');
+    toast('Вставлен пример с вымышленными данными. Сессия будет учебной.');
   });
   $('manual-form').addEventListener('submit', addManual);
   $('btn-mask').addEventListener('click', runMask);
