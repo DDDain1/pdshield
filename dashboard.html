@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ПДн-щит — панель метрик</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-inner">
+    <div>
+      <p class="brand">ПДн-щит · панель метрик</p>
+      <p class="tagline">Считается по сводкам сессий и журналу событий. Исходных значений ПДн в базе нет.</p>
+    </div>
+    <a class="top-link" href="index.html">← К сервису</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="banner" class="banner" role="alert" hidden></div>
+
+  <section class="card" id="login" hidden aria-labelledby="h-login">
+    <div class="step-head"><h2 id="h-login">Вход администратора</h2></div>
+    <p class="hint">Панель видят только администраторы из таблицы <code>admins</code>. Обычный пользователь видит в сервисе только свои сессии.</p>
+    <form id="login-form" class="login-form">
+      <label>Email <input id="login-email" type="email" autocomplete="username" required></label>
+      <label>Пароль <input id="login-pass" type="password" autocomplete="current-password" required></label>
+      <button class="primary" type="submit">Войти</button>
+    </form>
+    <p class="error" id="err-login" role="alert" hidden></p>
+  </section>
+
+  <div id="dash" hidden>
+    <div class="filters" role="group" aria-label="Фильтры">
+      <div class="seg" role="radiogroup" aria-label="Какие записи">
+        <label><input type="radio" name="kind" value="real" checked> Настоящие</label>
+        <label><input type="radio" name="kind" value="test"> Учебные</label>
+        <label><input type="radio" name="kind" value="all"> Все</label>
+      </div>
+      <div class="seg" role="radiogroup" aria-label="Период">
+        <label><input type="radio" name="period" value="all" checked> Всё время</label>
+        <label><input type="radio" name="period" value="7"> 7 дней</label>
+        <label><input type="radio" name="period" value="1"> Сегодня</label>
+      </div>
+      <button class="ghost" id="btn-reload">Обновить</button>
+      <button class="link" id="btn-logout" hidden>Выйти</button>
+    </div>
+
+    <section class="tiles" id="tiles" aria-label="Ключевые метрики"></section>
+
+    <div class="charts">
+      <section class="card">
+        <h2 class="chart-title">Что находим: значений по типам</h2>
+        <p class="hint">Сумма <code>sessions.found_by_type</code> по выбранным сессиям — сколько уникальных значений каждого типа замаскировано.</p>
+        <div id="chart-types" class="bars"></div>
+      </section>
+      <section class="card">
+        <h2 class="chart-title">Где отваливаются: путь пользователя</h2>
+        <p class="hint">Из журнала <code>events</code>: проверки текста — и сколько разных сессий дошли до каждого шага.</p>
+        <div id="chart-funnel" class="bars"></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2 class="chart-title">Сверка с исходными записями</h2>
+      <p class="hint">Одни и те же показатели считаются двумя способами — по таблице сессий и по журналу событий. Расхождение означает потерянное событие или ошибку записи.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Показатель</th><th>По sessions</th><th>По events</th><th>Итог</th></tr></thead>
+        <tbody id="recon"></tbody>
+      </table></div>
+    </section>
+
+    <section class="card">
+      <div class="row space"><h2 class="chart-title">Исходные записи: сессии</h2><button class="ghost" id="csv-sessions">Скачать CSV</button></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>№</th><th>Создана</th><th>Учебная</th><th>Статус</th><th>Символов</th><th>Найдено</th><th>По типам</th><th>Снято</th><th>Добавлено</th><th>Возвращено</th><th>Неизв. меток</th></tr></thead>
+        <tbody id="raw-sessions"></tbody>
+      </table></div>
+    </section>
+
+    <section class="card">
+      <div class="row space"><h2 class="chart-title">Исходные записи: события (последние 100)</h2><button class="ghost" id="csv-events">Скачать CSV</button></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Когда</th><th>Событие</th><th>Сессия</th><th>Учебное</th><th>Параметры</th></tr></thead>
+        <tbody id="raw-events"></tbody>
+      </table></div>
+    </section>
+  </div>
+</main>
+
+<footer class="wrap foot"><span id="mode" class="mode"></span></footer>
+<div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+<script type="module" src="js/dashboard.js"></script>
+</body>
+</html>
