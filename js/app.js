@@ -1,5 +1,6 @@
 import { TYPES, MANUAL_TYPE_KEYS, detect, mask, restore, summarize } from './pii.js';
 import { store } from './data.js';
+import { createOperation, sendOperation } from './integration.js';
 
 const $ = id => document.getElementById(id);
 const MAX_LEN = 50000;
@@ -15,6 +16,8 @@ const state = {
   mapping: null,
   masked: '',
   saveFailed: false,
+  operation: null,
+  integrationFailed: false,
 };
 
 // ---------- Вспомогательное ----------
@@ -133,6 +136,8 @@ function runDetect() {
   state.pendingId = null;
   state.mapping = null;
   state.saveFailed = false;
+  state.operation = null;
+  state.integrationFailed = false;
   banner('');
   state.manual = [];
   state.excluded = new Set();
@@ -261,14 +266,40 @@ async function runMask() {
     if (!state.pendingId) state.pendingId = crypto.randomUUID();
     const row = { id: state.pendingId, is_test: isTest(), text_length: state.detectedFor.length, ...summary };
 
-    // Повторное нажатие без изменений: ничего не пишем
+    
+    
+    // Повторное нажатие без изменений
     const s = state.session;
+
     if (s && s.id === row.id && !state.saveFailed &&
         sameSummary(s, summary)) {
-      toast(`Уже замаскировано — сессия №${s.no}`);
-      $('step3').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+      if (state.integrationFailed && state.operation) {
+        await registerOperation();
+      } else {
+        toast(`Уже замаскировано — сессия №${s.no}`);
+      }
+
+      $('step3').scrollIntoView({
+        behavior: 'smooth',
+        block: 'start'
+      });
+
       return;
     }
+
+
+    // Новая операция для журнала Google Sheets
+    if (
+      !state.saveFailed ||
+      !state.operation ||
+      !s ||
+      !sameSummary(s, summary)
+    ) {
+      state.operation = createOperation(summary, row.id);
+      state.integrationFailed = false;
+    }
+
 
     saveKey(row.id, { mapping, masked, created_at: new Date().toISOString() });
     try {
@@ -294,14 +325,51 @@ async function runMask() {
     showError('err4', '');
     renderSessionBadge();
     setStepVisibility(3);
-    await track('masked', { ...summary, length: state.detectedFor.length });
-    if (!state.saveFailed) toast(`Готово: скрыто ${summary.found_total}. Сессия №${state.session.no} сохранена`);
+    
+
+    await track('masked', {
+      ...summary,
+      length: state.detectedFor.length
+    });
+
+    if (!state.saveFailed) {
+      toast(`Готово: скрыто ${summary.found_total}. Сессия №${state.session.no} сохранена`);
+      await registerOperation();
+    }
+
     refreshHistory();
     $('step3').scrollIntoView({ behavior: 'smooth', block: 'start' });
   } finally {
     btn.disabled = false;
   }
 }
+
+async function registerOperation() {
+  if (!state.operation || state.saveFailed) return;
+
+  const operation = state.operation;
+
+  try {
+    const result = await sendOperation(operation);
+
+    if (state.operation !== operation) return;
+
+    state.integrationFailed = false;
+    showError('err2', '');
+
+    toast(result.duplicate
+      ? 'Операция уже есть в Google Sheets'
+      : 'Операция записана в Google Sheets');
+
+  } catch (err) {
+    if (state.operation !== operation) return;
+
+    state.integrationFailed = true;
+
+    showError('err2', 'Ошибка Google Sheets. Нажмите «Скрыть данные» повторно.');
+  }
+}
+
 
 async function retrySave() {
   const s = state.session;
@@ -313,6 +381,7 @@ async function retrySave() {
     banner('');
     renderSessionBadge();
     toast(`Сессия №${state.session.no} сохранена`);
+    await registerOperation();
     const left = await store.flushQueue();
     if (left) toast(`Сессия сохранена, но ${left} ${plural(left, 'событие', 'события', 'событий')} ещё в очереди`);
     refreshHistory();
@@ -402,7 +471,21 @@ async function startNew() {
     const ok = await confirmDialog('Ответ ИИ для текущей сессии ещё не восстановлен. Начать новый текст? Ключ сохранится в «Моих сессиях», к нему можно вернуться.', 'Начать новый');
     if (!ok) return;
   }
-  Object.assign(state, { entities: [], excluded: new Set(), manual: [], detectedFor: null, session: null, pendingId: null, mapping: null, masked: '', saveFailed: false });
+  
+  Object.assign(state, {
+    entities: [],
+    excluded: new Set(),
+    manual: [],
+    detectedFor: null,
+    session: null,
+    pendingId: null,
+    mapping: null,
+    masked: '',
+    saveFailed: false,
+    operation: null,
+    integrationFailed: false
+  });
+
   $('source').value = '';
   $('answer').value = '';
   $('restored').value = '';
@@ -460,7 +543,17 @@ async function refreshHistory() {
 }
 
 function openSession(s, key) {
-  Object.assign(state, { session: { ...s }, mapping: key.mapping, masked: key.masked, saveFailed: false, pendingId: s.id });
+  
+  Object.assign(state, {
+    session: { ...s },
+    mapping: key.mapping,
+    masked: key.masked,
+    saveFailed: false,
+    pendingId: s.id,
+    operation: null,
+    integrationFailed: false
+  });
+
   $('masked').value = key.masked;
   $('answer').value = '';
   $('restore-result').hidden = true;
